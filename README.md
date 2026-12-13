@@ -2,7 +2,7 @@
 
 Split smart. Settle simple.
 
-A group expense splitter developed for the CodeChef VIT Chennai Web Development Recruitment Task 2026.
+A precision-first group expense management platform that simplifies shared expenses, tracks individual balances and streamlines debt settlements.
 
 ## Planned Features
 
@@ -25,3 +25,4 @@ A group expense splitter developed for the CodeChef VIT Chennai Web Development 
 ## Development Status
 
 Under active development.
+
