@@ -24,7 +24,27 @@ def equal_split(amount_paise, participants):
             result[person] = share
 
     return result
+def calculate_balances(participants, expenses):
+    balances = {}
 
+    for person in participants:
+        balances[person] = 0
+
+    for expense in expenses:
+        payer = expense["payer"]
+        amount = expense["amount"]
+
+        balances[payer] += amount
+
+        shares = equal_split(
+            amount,
+            expense["participants"]
+        )
+
+        for person, share in shares.items():
+            balances[person] -= share
+
+    return balances
 
 if __name__ == "__main__":
     print("Equal split:")
@@ -32,3 +52,22 @@ if __name__ == "__main__":
 
     print("Subset split:")
     print(equal_split(90000, ["Bhavya", "Charan"]))
+
+    expenses = [
+        {
+            "payer": "Aarav",
+            "amount": 60000,
+            "participants": ["Aarav", "Bhavya", "Charan"]
+        },
+        {
+            "payer": "Bhavya",
+            "amount": 30000,
+            "participants": ["Aarav", "Bhavya", "Charan"]
+        }
+    ]
+
+    print("Net balances:")
+    print(calculate_balances(
+        ["Aarav", "Bhavya", "Charan"],
+        expenses
+    ))
