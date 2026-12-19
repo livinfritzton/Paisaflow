@@ -1,7 +1,7 @@
 const BASE_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
-function getWorkspaceToken() {
+export function getWorkspaceToken() {
   let token = localStorage.getItem("paisaflow_workspace");
 
   if (!token) {

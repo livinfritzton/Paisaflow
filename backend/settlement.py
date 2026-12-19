@@ -1,5 +1,4 @@
-def simplify_debts(balances):
-
+def _greedy_settlement(balances):
     if sum(balances.values()) != 0:
         raise ValueError("Net balances must sum to zero")
 
@@ -7,26 +6,16 @@ def simplify_debts(balances):
     creditors = []
 
     for person, balance in balances.items():
-
         if balance < 0:
             debtors.append([person, -balance])
-
         elif balance > 0:
             creditors.append([person, balance])
 
     transactions = []
 
     while debtors and creditors:
-
-        debtors.sort(
-            key=lambda x: x[1],
-            reverse=True
-        )
-
-        creditors.sort(
-            key=lambda x: x[1],
-            reverse=True
-        )
+        debtors.sort(key=lambda x: x[1], reverse=True)
+        creditors.sort(key=lambda x: x[1], reverse=True)
 
         debtor = debtors[0]
         creditor = creditors[0]
@@ -51,13 +40,90 @@ def simplify_debts(balances):
     return transactions
 
 
-if __name__ == "__main__":
+def simplify_debts(balances):
+    greedy = _greedy_settlement(balances)
 
+    people = [
+        (person, balance)
+        for person, balance in balances.items()
+        if balance != 0
+    ]
+
+    n = len(people)
+
+    if n == 0 or n > 16:
+        return greedy
+
+    size = 1 << n
+
+    sums = [0] * size
+    dp = [0] * size
+    parent = [0] * size
+
+    for mask in range(1, size):
+        bit = mask & -mask
+        index = bit.bit_length() - 1
+
+        sums[mask] = sums[mask ^ bit] + people[index][1]
+
+        remaining = mask
+        best = -1
+
+        while remaining:
+            bit = remaining & -remaining
+            previous = mask ^ bit
+
+            if dp[previous] > best:
+                best = dp[previous]
+                parent[mask] = bit
+
+            remaining ^= bit
+
+        dp[mask] = best + int(sums[mask] == 0)
+
+    order = []
+    mask = size - 1
+
+    while mask:
+        bit = parent[mask]
+        order.append(bit.bit_length() - 1)
+        mask ^= bit
+
+    order.reverse()
+
+    transactions = []
+    group = {}
+    total = 0
+
+    for index in order:
+        person, balance = people[index]
+
+        group[person] = balance
+        total += balance
+
+        if total == 0:
+            transactions.extend(_greedy_settlement(group))
+            group = {}
+
+    if len(transactions) < len(greedy):
+        return transactions
+
+    return greedy
+
+
+if __name__ == "__main__":
     balances = {
-        "Aarav": 60000,
-        "Bhavya": -40000,
-        "Charan": 20000,
-        "Diya": -40000
+        "A": -800,
+        "B": -700,
+        "C": -500,
+        "D": 1000,
+        "E": 800,
+        "F": 200
     }
 
-    print(simplify_debts(balances))
+    greedy = _greedy_settlement(balances)
+    optimized = simplify_debts(balances)
+
+    print("Greedy transfers:", len(greedy))
+    print("Optimized transfers:", len(optimized))
+    print(optimized)
