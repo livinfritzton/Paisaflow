@@ -1,4 +1,4 @@
-import os
+﻿import os
 from fastapi import APIRouter
 from backend.workspace import require_workspace
 from fastapi import FastAPI, HTTPException, Depends
@@ -29,7 +29,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5173", "https://paisaflow-6x5j.onrender.com",
         *([os.environ["FRONTEND_URL"].rstrip("/")]
           if os.getenv("FRONTEND_URL") else [])
     ],
@@ -831,3 +831,4 @@ def get_repayments(
     return result
 
 app.include_router(trip_router)
+
