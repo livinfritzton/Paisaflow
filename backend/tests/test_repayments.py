@@ -36,7 +36,7 @@ def client():
 
     try:
 
-        with TestClient(app) as test_client:
+        with TestClient(app, headers={"X-Workspace-Token": "a" * 64}) as test_client:
             yield test_client
 
     finally:

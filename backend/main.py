@@ -1,3 +1,6 @@
+import os
+from fastapi import APIRouter
+from backend.workspace import require_workspace
 from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel, StrictInt
 from sqlalchemy.orm import Session
@@ -18,11 +21,17 @@ from backend.itemized import calculate_itemized_bill
 
 
 app = FastAPI(title="PaisaFlow API")
+
+trip_router = APIRouter(
+    dependencies=[Depends(require_workspace)]
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        *([os.environ["FRONTEND_URL"].rstrip("/")]
+          if os.getenv("FRONTEND_URL") else [])
     ],
     allow_methods=["GET", "POST"],
     allow_headers=["*"]
@@ -150,10 +159,11 @@ def get_balances(request: BalanceRequest):
 # CREATE TRIP
 # ==========================
 
-@app.post("/trips", status_code=201)
+@trip_router.post("/trips", status_code=201)
 def create_trip(
     request: TripRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    workspace_hash: str = Depends(require_workspace)
 ):
 
     name = request.name.strip()
@@ -175,7 +185,7 @@ def create_trip(
     if len(members) != len(set(members)):
         raise HTTPException(400, "Duplicate participants")
 
-    trip = Trip(name=name)
+    trip = Trip(name=name, workspace_hash=workspace_hash)
 
     db.add(trip)
     db.flush()
@@ -203,10 +213,15 @@ def create_trip(
 # RETRIEVE SAVED TRIPS
 # ==========================
 
-@app.get("/trips")
-def get_trips(db: Session = Depends(get_db)):
+@trip_router.get("/trips")
+def get_trips(
+    db: Session = Depends(get_db),
+    workspace_hash: str = Depends(require_workspace)
+):
 
-    trips = db.query(Trip).order_by(Trip.id).all()
+    trips = db.query(Trip).filter(
+        Trip.workspace_hash == workspace_hash
+    ).order_by(Trip.id).all()
 
     result = []
 
@@ -235,7 +250,7 @@ def get_trips(db: Session = Depends(get_db)):
 # CREATE NORMAL EXPENSE
 # ==========================
 
-@app.post("/trips/{trip_id}/expenses", status_code=201)
+@trip_router.post("/trips/{trip_id}/expenses", status_code=201)
 def create_expense(
     trip_id: int,
     request: CreateExpenseRequest,
@@ -315,7 +330,7 @@ def create_expense(
 # CREATE ITEMIZED EXPENSE
 # ==========================
 
-@app.post(
+@trip_router.post(
     "/trips/{trip_id}/itemized-expenses",
     status_code=201
 )
@@ -464,7 +479,7 @@ def get_expense_shares(expense, consumers):
 # EXPENSE HISTORY
 # ==========================
 
-@app.get("/trips/{trip_id}/expenses")
+@trip_router.get("/trips/{trip_id}/expenses")
 def get_expenses(
     trip_id: int,
     db: Session = Depends(get_db)
@@ -545,7 +560,7 @@ def get_expenses(
 # FINANCIAL DASHBOARD
 # ==========================
 
-@app.get("/trips/{trip_id}/dashboard")
+@trip_router.get("/trips/{trip_id}/dashboard")
 def get_dashboard(
     trip_id: int,
     db: Session = Depends(get_db)
@@ -645,7 +660,7 @@ def get_dashboard(
 # DEBT SETTLEMENT
 # ==========================
 
-@app.get("/trips/{trip_id}/settlements")
+@trip_router.get("/trips/{trip_id}/settlements")
 def get_settlements(
     trip_id: int,
     db: Session = Depends(get_db)
@@ -688,7 +703,7 @@ def get_settlements(
 # RECORD REPAYMENT
 # ==========================
 
-@app.post("/trips/{trip_id}/repayments", status_code=201)
+@trip_router.post("/trips/{trip_id}/repayments", status_code=201)
 def create_repayment(
     trip_id: int,
     request: RepaymentRequest,
@@ -776,7 +791,7 @@ def create_repayment(
 # REPAYMENT HISTORY
 # ==========================
 
-@app.get("/trips/{trip_id}/repayments")
+@trip_router.get("/trips/{trip_id}/repayments")
 def get_repayments(
     trip_id: int,
     db: Session = Depends(get_db)
@@ -814,3 +829,5 @@ def get_repayments(
         })
 
     return result
+
+app.include_router(trip_router)

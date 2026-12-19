@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from backend.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-Workspace-Token": "a" * 64})
 
 
 def test_home():

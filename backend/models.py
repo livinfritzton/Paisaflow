@@ -12,6 +12,7 @@ class Trip(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String(150), nullable=False)
+    workspace_hash = Column(String(64), nullable=True, index=True)
 
 
 class Participant(Base):
