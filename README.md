@@ -185,3 +185,21 @@ Repayments are ledger records, not actual bank transfers.
 ## Author
 
 Livin Fritzton S.
+## Deployment Notes
+
+PaisaFlow is hosted on Render's free tier, with PostgreSQL
+hosted on Neon.
+
+After inactivity, the backend may take some time to start.
+If the frontend displays "Failed to fetch":
+
+1. Open https://paisaflow-api-hkff.onrender.com/
+2. Wait for the API welcome response.
+3. Refresh the PaisaFlow website.
+
+Saved trips and expenses remain persistent in PostgreSQL.
+
+New visitors can create their own trips without registration.
+Existing users can access their saved trips across devices
+using their private workspace key.
+
